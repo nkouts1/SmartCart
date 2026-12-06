@@ -23,4 +23,4 @@ Never run `docker compose down -v` unless you intend to delete the database.
 Backend checks: `docker compose run --rm api pytest -q`
 Frontend checks: `docker compose run --rm web npm run typecheck`
 
-See docs/PROJECT_STATUS.md for verified status. GitHub synchronization is pending repository creation/access.
+See docs/PROJECT_STATUS.md for verified status. Repository: https://github.com/nkouts1/SmartCart (Public by owner instruction).

@@ -10,4 +10,4 @@ Not yet verified: Docker builds, running PostgreSQL readiness and persistence, v
 
 Planned: Alembic migrations with first domain schema, authentication, backup/restore test, Windows launch scripts, synthetic import. No live collector or shopping optimizer exists.
 
-GitHub: nkouts1/SmartCart is Public by explicit owner instruction on 2026-12-07. Initial upload in progress.
+GitHub: nkouts1/SmartCart is Public by explicit owner instruction on 2026-12-07. Foundation uploaded to main. GitHub Actions results are pending.
