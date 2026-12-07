@@ -13,7 +13,7 @@ Checked 2026-12-07. The application catalog uses the synthetic fixture. The real
 
 ## GitHub projects
 
-- [spyrosavl/posokanei](https://github.com/spyrosavl/posokanei) supplies a public research archive. Its latest manifest reports 10,334 catalog products on 2026-11-18 and its index lists 139 observed dates from 2026-06-22. The README documents missing products around 2026-07-31 to 2026-08-19 due to a 10,000-result cap and attributes primary data rights to the platform's holders.
+- [spyrosavl/posokanei](https://github.com/spyrosavl/posokanei) supplies a public research archive. Its [latest manifest](https://github.com/spyrosavl/posokanei/blob/main/data/latest.json) reports 10,334 catalog products on 2026-11-18. The [archive index](https://github.com/spyrosavl/posokanei/blob/main/data/history.csv) lists 139 observed days from 2026-06-22 to 2026-11-18, with 11 dates missing within that range. Two indexed days report fewer products collected than expected. Sixteen indexed days from 2026-07-31 to 2026-08-18 report exactly 10,000 products, the result cap described by the archive maintainer. The publisher credits the platform's data holders and publishes snapshots for research and preservation.
 - [orestislef/poso-kanei](https://github.com/orestislef/poso-kanei#api) documents the client endpoints and price history route.
 - [komis1/e-katanalotis-data](https://github.com/komis1/e-katanalotis-data) publishes a product and category list from 2022 and a small price sample.
 - [Eivalr/grocery-compare](https://github.com/Eivalr/grocery-compare) documents a legacy Warply implementation. These projects do not establish authorized current API access for SmartCart.
@@ -33,6 +33,10 @@ uv run --python 3.12 --with duckdb python scripts/profile_open_prices.py
 
 The pinned Parquet export, Greek extract, coverage report, API checks and index revision are in ignored `.local/research/`.
 
-## Request government data
+## Government price sources
 
-Ask the published PosoKanei app support contact `support@posokanei.gov.gr` for the supported API or bulk feed and the appropriate owner. For a registered request, the Ministry of Development lists `protokollo@mnec.gr` on its [contact page](https://www.mindev.gov.gr/epikoinonia/). Request the current full Greek catalog, all available historical observations from both platforms, the coverage and field definitions, daily updates, access details and written reuse terms. The [official PosoKanei app listing](https://play.google.com/store/apps/details?id=gr.gov.posokanei&hl=en) lists support. Article 62 of Law 4727/2020 describes requests for further use directed to the public body that holds the data.
+Use the e-Καταναλωτής archive for historical prices and a supported ΠόσοΚάνει feed for current prices, subject to zero access fees and published reuse terms. The [Ministry's open-data inventory](https://www.mindev.gov.gr/open-data/) lists daily e-Καταναλωτής product prices in entry 27 of decision 93412/26-11-2025. The entry records open access without fees and links to the consumer site. The API and file-format fields are empty.
+
+The request sent on 2026-12-07 to `protokollo@mnec.gr` and `support@posokanei.gov.gr` covers the full catalog, available historical observations, documented access and terms for storage, analysis and display. The inventory also lists the Ministry open-data contact `opendata@mnec.gr`. A supported endpoint or export and the reuse terms remain pending. [Ministry contact](https://www.mindev.gov.gr/epikoinonia/) · [ΠόσοΚάνει support listing](https://play.google.com/store/apps/details?id=gr.gov.posokanei&hl=en)
+
+The first sample should establish product identifiers and pack sizes, the chain or store covered by each price, currency and promotion fields, and whether the source records a date or a timestamp. Check daily record counts against an independent catalog total where available. Record missing and incomplete dates, check overlap between sources before joining price histories, and compare the matched product and store or chain so changes in coverage do not appear as price movements.
