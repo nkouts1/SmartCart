@@ -1,27 +1,23 @@
-"""Local-only SmartCart service foundation. No external data collection."""
 import logging
-import os
-from functools import lru_cache
 
-from fastapi import FastAPI, HTTPException
-from sqlalchemy import URL, create_engine, text
-from sqlalchemy.engine import Engine
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.catalog import router
+from app.database import get_engine
+from app.models import SCHEMA_REVISION
+
 logger = logging.getLogger(__name__)
-app = FastAPI(title="SmartCart API", version="0.1.0")
+app = FastAPI(title="SmartCart API", version="0.2.0")
+app.include_router(router)
 
 
-@lru_cache
-def get_engine() -> Engine:
-    password = os.environ.get("DB_PASSWORD")
-    if not password:
-        raise RuntimeError("DB_PASSWORD is required")
-    return create_engine(
-        URL.create("postgresql+psycopg", username="smartcart", password=password,
-                   host=os.environ.get("DB_HOST", "localhost"), database="smartcart"),
-        pool_pre_ping=True, connect_args={"connect_timeout": 3},
-    )
+@app.exception_handler(SQLAlchemyError)
+def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    logger.warning("Database request failed")
+    return JSONResponse(status_code=503, content={"detail": "Database unavailable"})
 
 
 @app.get("/healthz")
@@ -33,8 +29,12 @@ def health() -> dict[str, str]:
 def ready() -> dict[str, str]:
     try:
         with get_engine().connect() as connection:
-            connection.execute(text("SELECT 1"))
-    except (SQLAlchemyError, RuntimeError):
+            revision = connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            if revision != SCHEMA_REVISION:
+                raise RuntimeError("Database migration required")
+    except (SQLAlchemyError, RuntimeError, ValueError):
         logger.warning("Database readiness check failed")
         raise HTTPException(status_code=503, detail="Database unavailable") from None
     return {"status": "ready"}
@@ -42,4 +42,4 @@ def ready() -> dict[str, str]:
 
 @app.get("/api/v1/status")
 def status() -> dict[str, str | bool]:
-    return {"name": "SmartCart", "phase": "foundation", "live_data": False}
+    return {"name": "SmartCart", "phase": "synthetic_catalog", "live_data": False}
