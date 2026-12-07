@@ -2,32 +2,105 @@ name: Checks
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_DB: smartcart_ci
+          POSTGRES_USER: smartcart
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smartcart -d smartcart_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://smartcart:ci-only-password@127.0.0.1:5432/smartcart_ci
+      SMARTCART_TEST_DATABASE_URL: postgresql+psycopg://smartcart:ci-only-password@127.0.0.1:5432/smartcart_ci
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
       - run: pip install -r requirements.lock
-        working-directory: backend
-      - run: pytest -q
-        working-directory: backend
+      - name: Unit and PostgreSQL integration tests
+        run: pytest -q
+      - name: Apply migrations twice
+        run: |
+          alembic upgrade head
+          alembic upgrade head
+      - name: Verify synthetic seed idempotence
+        run: |
+          python - <<'PY'
+          from app.database import get_engine
+          from app.seed import seed
+          from sqlalchemy import text
+          engine = get_engine()
+          assert seed(engine) == seed(engine) == {
+              "products": 100, "retailers": 3, "price_observations": 282
+          }
+          print("Synthetic seed is idempotent")
+          PY
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_DB: smartcart_e2e
+          POSTGRES_USER: smartcart
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smartcart -d smartcart_e2e"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://smartcart:ci-only-password@127.0.0.1:5432/smartcart_e2e
+      NEXT_TELEMETRY_DISABLED: "1"
     defaults:
       run:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Prepare API and synthetic catalog
+        working-directory: backend
+        run: |
+          pip install -r requirements.lock
+          alembic upgrade head
+          python -m app.seed
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
-        env:
-          NEXT_TELEMETRY_DISABLED: "1"
+      - run: npx playwright install --with-deps chromium
+      - name: Desktop and mobile end-to-end tests
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-failures
+          path: frontend/test-results/
+          retention-days: 7
